@@ -1,170 +1,356 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
-
-    <title>Student Management System</title>
-
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Management System - Azure Cloud Ecosystem</title>
     <style>
+        :root {
+            --primary-color: #0078d4; /* Microsoft Azure Blue */
+            --secondary-color: #6a11cb;
+            --success-color: #107c41; /* Excel Green */
+            --danger-color: #a80000;
+            --background-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            --dark-color: #201f1e;
+            --light-color: #f3f2f1;
+        }
+
         body {
-
-            font-family: Arial;
-            background: linear-gradient(135deg,
-                    #667eea,
-                    #764ba2);
-
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--light-color);
             margin: 0;
             padding: 0;
+            color: var(--dark-color);
         }
 
-        .container {
+        /* Login Module Page Overlay */
+        .login-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--background-gradient);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
 
-            width: 70%;
-            margin: auto;
-
-            margin-top: 50px;
-
+        .login-box {
             background: white;
-
-            padding: 30px;
-
-            border-radius: 20px;
-
-            box-shadow: 0px 0px 20px gray;
-
-        }
-
-        h1 {
-
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            width: 350px;
             text-align: center;
-            color: #6a11cb;
-
         }
 
-        input {
-
-            width: 100%;
-            padding: 12px;
-
-            margin-top: 10px;
-
-            border-radius: 10px;
-
-            border: 1px solid gray;
-
+        .login-box h2 {
+            color: var(--primary-color);
+            margin-bottom: 25px;
         }
 
-        button {
+        /* Dashboard Container */
+        .dashboard-container {
+            display: none; /* Login के बाद दिखेगा */
+            max-width: 1200px;
+            margin: 30px auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
 
-            width: 100%;
-            padding: 12px;
-
-            margin-top: 20px;
-
-            background: #6a11cb;
-
+        header {
+            background: var(--primary-color);
             color: white;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
 
+        header h1 { margin: 0; font-size: 24px; }
+
+        .logout-btn {
+            background: var(--danger-color);
+            color: white;
             border: none;
-
-            border-radius: 10px;
-
-            font-size: 18px;
-
+            padding: 8px 15px;
+            border-radius: 5px;
             cursor: pointer;
-
+            font-weight: bold;
         }
 
-        button:hover {
-
-            background: #2575fc;
-
+        /* Navigation Tabs Sidebar/Top menu style */
+        .tab-navigation {
+            background: #edebe9;
+            display: flex;
+            border-bottom: 1px solid #ccc;
         }
 
-        table {
+        .tab-btn {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            background: none;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            color: #555;
+            transition: all 0.3s;
+            text-align: center;
+        }
 
+        .tab-btn:hover {
+            background: #e1dfdd;
+            color: var(--primary-color);
+        }
+
+        .tab-btn.active {
+            background: white;
+            color: var(--primary-color);
+            border-bottom: 3px solid var(--primary-color);
+        }
+
+        /* Content Modules */
+        .module-content {
+            display: none;
+            padding: 30px;
+        }
+
+        .module-content.active {
+            display: block;
+        }
+
+        .grid-forms {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        input, select {
+            padding: 12px;
+            border-radius: 6px;
+            border: 1px solid #adadad;
+            font-size: 14px;
             width: 100%;
+            box-sizing: border-box;
+        }
 
-            margin-top: 30px;
+        input:focus, select:focus {
+            border-color: var(--primary-color);
+            outline: none;
+        }
 
+        .btn {
+            padding: 12px 20px;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-primary { background: var(--primary-color); }
+        .btn-primary:hover { background: #005a9e; }
+        .btn-success { background: var(--success-color); }
+        .btn-success:hover { background: #0b592e; }
+
+        /* Tables Formatting */
+        table {
+            width: 100%;
+            margin-top: 20px;
             border-collapse: collapse;
-
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            border-radius: 8px;
+            overflow: hidden;
         }
 
         th {
-
-            background: #6a11cb;
+            background: var(--primary-color);
             color: white;
-            padding: 12px;
-
+            padding: 14px;
+            font-weight: 600;
         }
 
         td {
-
-            padding: 12px;
+            padding: 12px 14px;
+            border-bottom: 1px solid #edebe9;
             text-align: center;
-
         }
 
-        tr:nth-child(even) {
+        tr:nth-child(even) { background: #faf9f8; }
+        tr:hover { background: #f3f2f1; }
 
-            background: #f2f2f2;
-
+        .action-links a {
+            margin: 0 5px;
+            text-decoration: none;
+            font-weight: bold;
         }
+        .edit-link { color: var(--primary-color); }
+        .delete-link { color: var(--danger-color); }
     </style>
-
 </head>
 
 <body>
 
-    <div class="container">
-
-        <h1>Student Management System</h1>
-
-        <form action="/add" method="post">
-
-            <input type="text" name="name" placeholder="Student Name">
-
-            <input type="email" name="email" placeholder="Email">
-
-            <input type="text" name="course" placeholder="Course">
-
-            <button>
-
-                Add Student
-
-            </button>
-
-        </form>
-
-        <table>
-
-            <tr>
-
-                <th>ID</th>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Course</th>
-
-            </tr>
-
-            {% for student in students %}
-
-            <tr>
-
-                <td>{{student[0]}}</td>
-                <td>{{student[1]}}</td>
-                <td>{{student[2]}}</td>
-                <td>{{student[3]}}</td>
-
-            </tr>
-
-            {% endfor %}
-
-        </table>
-
+    <!-- 1. LOGIN MODULE (FRONTEND INTERFACE) -->
+    <div class="login-overlay" id="loginModule">
+        <div class="login-box">
+            <h2>User Authentication</h2>
+            <div style="margin-bottom: 15px;">
+                <input type="text" id="username" placeholder="Enter Username">
+            </div>
+            <div style="margin-bottom: 15px;">
+                <input type="password" id="password" placeholder="Enter Password">
+            </div>
+            <button class="btn btn-primary" onclick="handleLogin()">Secure Login</button>
+            <p id="loginError" style="color: red; display: none; font-size: 14px; margin-top: 10px;">Invalid Credentials!</p>
+        </div>
     </div>
 
+    <!-- MAIN DASHBOARD ECOSYSTEM -->
+    <div class="dashboard-container" id="dashboardEcosystem">
+        <header>
+            <h1>Student Management Ecosystem (Azure Architecture)</h1>
+            <button class="logout-btn" onclick="handleLogout()">Logout</button>
+        </header>
+
+        <!-- Dynamic Module Navigation Tabs -->
+        <div class="tab-navigation">
+            <button class="tab-btn active" onclick="switchTab(event, 'studentModule')">Student Management</button>
+            <button class="tab-btn" onclick="switchTab(event, 'attendanceModule')">Attendance Module</button>
+            <button class="tab-btn" onclick="switchTab(event, 'marksModule')">Marks Module</button>
+            <button class="tab-btn" onclick="switchTab(event, 'feeModule')">Fee Module</button>
+        </div>
+
+        <!-- 2. STUDENT MANAGEMENT MODULE -->
+        <div id="studentModule" class="module-content active">
+            <h2>Manage Student Information</h2>
+            <form action="/add" method="post" class="grid-forms">
+                <input type="text" name="name" placeholder="Student Name" required>
+                <input type="text" name="roll_number" placeholder="Roll Number" required>
+                <input type="text" name="address" placeholder="Address Address">
+                <input type="text" name="contact" placeholder="Contact Details">
+                <input type="text" name="course" placeholder="Course Information" required>
+                <button type="submit" class="btn btn-success">Add Student</button>
+            </form>
+
+            <h3>Registered Student Master Records</h3>
+            <table>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Roll Number</th>
+                    <th>Address</th>
+                    <th>Contact</th>
+                    <th>Course</th>
+                    <th>Actions</th>
+                </tr>
+                <!-- Jinja Data Loops For Backend Processing -->
+                {% for student in students %}
+                <tr>
+                    <td>{{student[0]}}</td>
+                    <td>{{student[1]}}</td>
+                    <td>{{student[2]}}</td>
+                    <td>{{student[3]}}</td>
+                    <td>{{student[4]}}</td>
+                    <td>{{student[5]}}</td>
+                    <td class="action-links">
+                        <a href="/update/{{student[0]}}" class="edit-link">Update</a> | 
+                        <a href="/delete/{{student[0]}}" class="delete-link">Delete</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </table>
+        </div>
+
+        <!-- 3. ATTENDANCE MODULE -->
+        <div id="attendanceModule" class="module-content">
+            <h2>Attendance Record Control</h2>
+            <form action="/attendance/mark" method="post" class="grid-forms">
+                <input type="text" name="student_id" placeholder="Enter Student ID" required>
+                <input type="date" name="attendance_date" required>
+                <select name="status">
+                    <option value="Present">Present</option>
+                    <option value="Absent">Absent</option>
+                </select>
+                <button type="submit" class="btn btn-primary">Mark Attendance</button>
+            </form>
+            <button class="btn btn-success" style="margin-top: 10px;">Generate Attendance Report</button>
+        </div>
+
+        <!-- 4. MARKS MODULE -->
+        <div id="marksModule" class="module-content">
+            <h2>Examination & Evaluation Management</h2>
+            <form action="/marks/add" method="post" class="grid-forms">
+                <input type="text" name="student_id" placeholder="Enter Student ID" required>
+                <input type="text" name="subject" placeholder="Subject Name" required>
+                <input type="number" name="marks_obtained" placeholder="Marks Obtained" required>
+                <button type="submit" class="btn btn-primary">Add Marks</button>
+            </form>
+            <button class="btn btn-success" style="margin-top: 10px;">Generate Result Reports</button>
+        </div>
+
+        <!-- 5. FEE MODULE -->
+        <div id="feeModule" class="module-content">
+            <h2>Financial & Fee Operations</h2>
+            <form action="/fee/add" method="post" class="grid-forms">
+                <input type="text" name="student_id" placeholder="Enter Student ID" required>
+                <input type="number" name="amount" placeholder="Fee Amount (INR)" required>
+                <select name="payment_status">
+                    <option value="Paid">Paid</option>
+                    <option value="Pending">Pending</option>
+                </select>
+                <button type="submit" class="btn btn-primary">Update Fee Status</button>
+            </form>
+            <button class="btn btn-success" style="margin-top: 10px;">Generate Fee Ledger Report</button>
+        </div>
+    </div>
+
+    <!-- Responsive JavaScript Controls -->
+    <script>
+        // 1. Secure Login Handling Simulation
+        function handleLogin() {
+            const user = document.getElementById('username').value;
+            const pass = document.getElementById('password').value;
+
+            // Simple check (Can be matched via Python backend session)
+            if (user === "admin" && pass === "1234") {
+                document.getElementById('loginModule').style.display = 'none';
+                document.getElementById('dashboardEcosystem').style.display = 'block';
+            } else {
+                document.getElementById('loginError').style.display = 'block';
+            }
+        }
+
+        function handleLogout() {
+            document.getElementById('loginModule').style.display = 'flex';
+            document.getElementById('dashboardEcosystem').style.display = 'none';
+            document.getElementById('username').value = "";
+            document.getElementById('password').value = "";
+            document.getElementById('loginError').style.display = 'none';
+        }
+
+        // 2. Dynamic Module Switcher
+        function switchTab(event, tabId) {
+            const contents = document.getElementsByClassName('module-content');
+            for (let i = 0; i < contents.length; i++) {
+                contents[i].classList.remove('active');
+            }
+
+            const tabs = document.getElementsByClassName('tab-btn');
+            for (let i = 0; i < tabs.length; i++) {
+                tabs[i].classList.remove('active');
+            }
+
+            document.getElementById(tabId).classList.add('active');
+            event.currentTarget.classList.add('active');
+        }
+    </script>
 </body>
 
 </html>
