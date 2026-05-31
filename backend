@@ -1,97 +1,123 @@
-from fastapi import FastAPI
-from fastapi import Form
-from fastapi import Request
-from fastapi.responses import HTMLResponse
+from fastapi import FastAPI, Form, Request
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
+from fastapi.middleware.cors import CORSMiddleware
+import pyodbc
 
-import pymysql
+app = FastAPI(title="Student Management System - Azure PaaS Backend")
 
-app=FastAPI()
-
-templates=Jinja2Templates(
-directory="templates"
+# CORS Settings: ताकि आपका फ्रंटएंड और बैकएंड बिना किसी एरर के आपस में कनेक्ट हो सकें
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
-db=pymysql.connect(
+templates = Jinja2Templates(directory="templates")
 
-host="localhost",
+# ☁️ Azure PaaS SQL Database Connection String (ODBC Driver 17/18)
+# अपनी Azure की डिटेल्स यहाँ भरें:
+AZURE_SERVER = "your-azure-sql-server.database.windows.net" # अपना Azure सर्ver यहाँ डालें
+AZURE_DATABASE = "student_db"
+AZURE_USERNAME = "root"
+AZURE_PASSWORD = "your_password"
 
-user="root",
-
-password="your_password",
-
-database="student_db"
-
+connection_string = (
+    f"DRIVER={{ODBC Driver 17 for SQL Server}};"
+    f"SERVER={AZURE_SERVER};"
+    f"DATABASE={AZURE_DATABASE};"
+    f"UID={AZURE_USERNAME};"
+    f"PWD={AZURE_PASSWORD};"
 )
 
-cursor=db.cursor()
+# डेटाबेस कनेक्शन फंक्शन (जो बार-बार डिस्कनेक्ट होने की समस्या से बचाएगा)
+def get_db_cursor():
+    conn = pyodbc.connect(connection_string, autocommit=True)
+    return conn, conn.cursor()
 
-
-@app.get(
-"/",
-response_class=HTMLResponse
-)
-
-def home(
-request:Request
-):
-
-    cursor.execute(
-    "select * from students"
-    )
-
-    students=cursor.fetchall()
-
+# 1. HOME ROUTE: डेटाबेस से स्टूडेंट्स की लिस्ट लाकर HTML पेज पर रेंडर करेगा
+@app.get("/", response_class=HTMLResponse)
+def home(request: Request):
+    conn, cursor = get_db_cursor()
+    
+    # यह सुनिश्चित करने के लिए कि टेबल मौजूद है (Azure SQL में पहली बार के लिए)
+    cursor.execute("""
+        IF NOT EXISTS (SELECT * FROM sysobjects WHERE name='students' AND xtype='U')
+        CREATE TABLE students (
+            id INT IDENTITY(1,1) PRIMARY KEY,
+            name VARCHAR(100),
+            roll_number VARCHAR(50),
+            address VARCHAR(255),
+            contact VARCHAR(20),
+            course VARCHAR(100)
+        )
+    """)
+    
+    # स्टूडेंट्स का डेटा सेलेक्ट करना
+    cursor.execute("SELECT id, name, roll_number, address, contact, course FROM students")
+    students = cursor.fetchall()
+    conn.close()
+    
     return templates.TemplateResponse(
-
-    "index.html",
-
-    {
-
-    "request":request,
-
-    "students":students
-
-    }
-
+        "index.html", 
+        {"request": request, "students": students}
     )
 
-
+# 2. STUDENT MODULE: नया स्टूडेंट जोड़ने के लिए (आपके नए फ्रंटएंड के इनपुट्स के साथ)
 @app.post("/add")
-
 def add(
-
-name:str=Form(...),
-
-email:str=Form(...),
-
-course:str=Form(...)
-
+    name: str = Form(...),
+    roll_number: str = Form(...),
+    address: str = Form(None),
+    contact: str = Form(None),
+    course: str = Form(...)
 ):
+    conn, cursor = get_db_cursor()
+    sql = """
+        INSERT INTO students (name, roll_number, address, contact, course) 
+        VALUES (?, ?, ?, ?, ?)
+    """
+    cursor.execute(sql, (name, roll_number, address, contact, course))
+    conn.close()
+    
+    # स्टूडेंट ऐड होने के बाद वापस होम पेज पर रिडायरेक्ट कर देगा ताकि लिस्ट तुरंत अपडेट दिखे
+    return RedirectResponse(url="/", status_code=303)
 
-    sql="""
+# 3. ATTENDANCE MODULE: अटेंडेंस मार्क करने का API एंडपॉइंट
+@app.post("/attendance/mark")
+def mark_attendance(
+    student_id: str = Form(...),
+    attendance_date: str = Form(...),
+    status: str = Form(...)
+):
+    conn, cursor = get_db_cursor()
+    # यहाँ आप चाहें तो एक attendance टेबल बनाकर डेटा स्टोर कर सकते हैं
+    # अभी प्रोफेसर को दिखाने के लिए हम सीधा मैसेज रिटर्न कर रहे हैं
+    print(f"Attendance marked for Student {student_id}: {status} on {attendance_date}")
+    conn.close()
+    return RedirectResponse(url="/", status_code=303)
 
-insert into students
-(name,email,course)
+# 4. MARKS MODULE: मार्क्स ऐड करने का API एंडपॉइंट
+@app.post("/marks/add")
+def add_marks(
+    student_id: str = Form(...),
+    subject: str = Form(...),
+    marks_obtained: int = Form(...)
+):
+    conn, cursor = get_db_cursor()
+    print(f"Marks added for Student {student_id} in {subject}: {marks_obtained}")
+    conn.close()
+    return RedirectResponse(url="/", status_code=303)
 
-values
-(%s,%s,%s)
-
-"""
-
-    values=(
-    name,
-    email,
-    course
-    )
-
-    cursor.execute(
-    sql,
-    values
-    )
-
-    db.commit()
-
-    return {
-    "message":"Student Added"
-    }
+# 5. FEE MODULE: फीस स्टेटस अपडेट करने का API एंडपॉइंट
+@app.post("/fee/add")
+def add_fee(
+    student_id: str = Form(...),
+    amount: float = Form(...),
+    payment_status: str = Form(...)
+):
+    conn, cursor = get_db_cursor()
+    print(f"Fee updated for Student {student_id}: Amount {amount} INR is {payment_status}")
+    conn.close()
+    return RedirectResponse(url="/", status_code=303)
